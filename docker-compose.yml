@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Database: PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: clouddrive_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+      POSTGRES_DB: clouddrive
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # Backend: FastAPI
+  backend:
+    build: ./backend
+    container_name: clouddrive_api
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-password}@db:5432/clouddrive
+      SECRET_KEY: ${SECRET_KEY}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
+      S3_BUCKET: ${S3_BUCKET}
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+
+  # Frontend: React (Nginx)
+  frontend:
+    build: ./frontend
+    container_name: clouddrive_ui
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
